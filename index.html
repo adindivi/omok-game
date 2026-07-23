@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프리미엄 오목 (Gomoku Masters)</title>
+    <meta name="description" content="세련된 디자인과 스마트한 AI를 탑재한 웹 오목 게임">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="wood">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <i class="fa-solid fa-chess-board logo-icon"></i>
+                <h1>GOMOKU <span>MASTERS</span></h1>
+            </div>
+            <div class="header-controls">
+                <button id="themeToggleBtn" class="btn-icon" title="테마 변경">
+                    <i class="fa-solid fa-palette"></i>
+                </button>
+                <button id="soundToggleBtn" class="btn-icon" title="소리 켜기/끄기">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+                <button id="rulesModalBtn" class="btn-icon" title="규칙 및 설정">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="game-main">
+            <!-- Left Panel / Player Stats & Controls -->
+            <aside class="sidebar left-sidebar">
+                <!-- Player Info Cards -->
+                <div class="players-container">
+                    <div class="player-card active" id="playerBlackCard">
+                        <div class="player-avatar black-stone-avatar">
+                            <span class="stone-icon black"></span>
+                        </div>
+                        <div class="player-info">
+                            <span class="player-role" id="playerBlackRole">흑돌 (선공)</span>
+                            <h3 class="player-name" id="playerBlackName">플레이어 1</h3>
+                            <div class="player-stats">
+                                <span class="score-badge" id="blackScore">0 승</span>
+                            </div>
+                        </div>
+                        <div class="turn-indicator-badge">TURN</div>
+                    </div>
+
+                    <div class="vs-divider">
+                        <span>VS</span>
+                    </div>
+
+                    <div class="player-card" id="playerWhiteCard">
+                        <div class="player-avatar white-stone-avatar">
+                            <span class="stone-icon white"></span>
+                        </div>
+                        <div class="player-info">
+                            <span class="player-role" id="playerWhiteRole">백돌 (후공)</span>
+                            <h3 class="player-name" id="playerWhiteName">AI (보통)</h3>
+                            <div class="player-stats">
+                                <span class="score-badge" id="whiteScore">0 승</span>
+                            </div>
+                        </div>
+                        <div class="turn-indicator-badge">TURN</div>
+                    </div>
+                </div>
+
+                <!-- Timer & Turn Info -->
+                <div class="status-card">
+                    <div class="status-header">
+                        <i class="fa-solid fa-stopwatch"></i>
+                        <span>남은 시간</span>
+                    </div>
+                    <div class="timer-display" id="timerDisplay">30s</div>
+                    <div class="status-text" id="statusMessage">흑돌의 차례입니다</div>
+                </div>
+
+                <!-- Game Actions -->
+                <div class="action-buttons">
+                    <button id="newGameBtn" class="btn btn-primary">
+                        <i class="fa-solid fa-rotate-right"></i> 새 게임
+                    </button>
+                    <div class="action-grid">
+                        <button id="undoBtn" class="btn btn-secondary" title="한 수 무르기">
+                            <i class="fa-solid fa-rotate-left"></i> 무르기
+                        </button>
+                        <button id="redoBtn" class="btn btn-secondary" title="다시 실행">
+                            <i class="fa-solid fa-arrow-right-rotate"></i> 다시실행
+                        </button>
+                        <button id="hintBtn" class="btn btn-accent" title="AI 힌트 보기">
+                            <i class="fa-solid fa-lightbulb"></i> 힌트
+                        </button>
+                        <button id="surrenderBtn" class="btn btn-danger" title="기권하기">
+                            <i class="fa-solid fa-flag"></i> 기권
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center / Board Container -->
+            <section class="board-section">
+                <div class="board-wrapper">
+                    <!-- Column & Row Label Displays -->
+                    <div class="board-labels-top" id="labelsTop"></div>
+                    <div class="board-labels-left" id="labelsLeft"></div>
+                    
+                    <div class="board-container" id="boardContainer">
+                        <canvas id="boardCanvas"></canvas>
+                        <div id="stonesLayer" class="stones-layer"></div>
+                        <div id="hintLayer" class="hint-layer"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Gomoku Masters &copy; 2026 | 오목 15x15 규격 | 3-3 금수 옵션 지원</p>
+        </footer>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-sliders"></i> 게임 설정</h2>
+                <button class="modal-close" id="closeSettingsModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Mode Selection -->
+                <div class="setting-group">
+                    <label class="setting-label">대전 모드</label>
+                    <div class="segmented-control">
+                        <input type="radio" id="modePvP" name="gameMode" value="pvp">
+                        <label for="modePvP"><i class="fa-solid fa-users"></i> 2인 대전</label>
+                        
+                        <input type="radio" id="modeAI" name="gameMode" value="ai" checked>
+                        <label for="modeAI"><i class="fa-solid fa-robot"></i> AI 대전</label>
+                    </div>
+                </div>
+
+                <!-- AI Difficulty (visible if AI mode) -->
+                <div class="setting-group" id="aiDifficultyGroup">
+                    <label class="setting-label">AI 난이도</label>
+                    <div class="segmented-control">
+                        <input type="radio" id="diffEasy" name="aiDifficulty" value="easy">
+                        <label for="diffEasy">쉬움</label>
+                        
+                        <input type="radio" id="diffMedium" name="aiDifficulty" value="medium" checked>
+                        <label for="diffMedium">보통</label>
+                        
+                        <input type="radio" id="diffHard" name="aiDifficulty" value="hard">
+                        <label for="diffHard">어려움</label>
+                    </div>
+                </div>
+
+                <!-- First Player Selection (AI mode) -->
+                <div class="setting-group" id="firstTurnGroup">
+                    <label class="setting-label">선공 선택</label>
+                    <div class="segmented-control">
+                        <input type="radio" id="turnUserFirst" name="firstTurn" value="user" checked>
+                        <label for="turnUserFirst">플레이어 (흑돌)</label>
+                        
+                        <input type="radio" id="turnAIFirst" name="firstTurn" value="ai">
+                        <label for="turnAIFirst">AI (흑돌)</label>
+                    </div>
+                </div>
+
+                <!-- Rules -->
+                <div class="setting-group">
+                    <label class="setting-label">오목 규칙</label>
+                    <div class="toggle-control">
+                        <input type="checkbox" id="ruleDoubleThree" checked>
+                        <label for="ruleDoubleThree" class="toggle-switch"></label>
+                        <span>흑돌 3-3 금수 적용</span>
+                    </div>
+                </div>
+
+                <!-- Turn Timer -->
+                <div class="setting-group">
+                    <label class="setting-label">턴 제한시간</label>
+                    <select id="timerSelect" class="custom-select">
+                        <option value="0">제한 없음</option>
+                        <option value="15">15초</option>
+                        <option value="30" selected>30초</option>
+                        <option value="60">60초</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="saveSettingsBtn" class="btn btn-primary">설정 저장 및 게임 시작</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div class="modal-overlay" id="victoryModal">
+        <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+        <div class="modal-card victory-card">
+            <div class="victory-icon-container">
+                <i class="fa-solid fa-trophy victory-trophy"></i>
+            </div>
+            <h2 class="victory-title" id="victoryTitle">승리하셨습니다!</h2>
+            <p class="victory-subtitle" id="victorySubtitle">흑돌 플레이어가 5목을 완성했습니다.</p>
+            <div class="victory-stats">
+                <div class="v-stat">
+                    <span class="v-label">총 착수 수</span>
+                    <span class="v-value" id="totalMovesStat">32수</span>
+                </div>
+                <div class="v-stat">
+                    <span class="v-label">소요 시간</span>
+                    <span class="v-value" id="gameDurationStat">02:45</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="rematchBtn" class="btn btn-primary btn-lg">
+                    <i class="fa-solid fa-rotate-right"></i> 다시 하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/audio.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/ui.js"></script>
+</body>
+</html>
